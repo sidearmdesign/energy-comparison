@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Water Consumption Comparison — Who's Really Drinking It?</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --text: #e0e0e8;
+    --dim: #888899;
+    --accent: #60a5fa;
+    --warn: #ffb347;
+    --red: #ff6b6b;
+    --green: #66d9a0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.6;
+    padding: 2rem 1rem;
+  }
+  .container { max-width: 960px; margin: 0 auto; }
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    color: var(--dim);
+    font-size: 1rem;
+    margin-bottom: 2.5rem;
+    max-width: 640px;
+  }
+
+  .chart-section { margin-bottom: 3rem; }
+  .chart-section h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.25rem; }
+  .chart-section .chart-note { color: var(--dim); font-size: 0.85rem; margin-bottom: 1.25rem; }
+
+  .bar-row { display: flex; align-items: center; margin-bottom: 0.75rem; gap: 0.75rem; }
+  .bar-label { width: 140px; flex-shrink: 0; font-size: 0.85rem; text-align: right; font-weight: 500; white-space: nowrap; }
+  .bar-track { flex: 1; height: 32px; background: var(--surface); border-radius: 4px; position: relative; overflow: visible; border: 1px solid var(--border); display: flex; align-items: center; }
+  .bar-fill { height: 100%; border-radius: 3px; flex-shrink: 0; }
+  .bar-val { font-size: 0.8rem; font-weight: 600; white-space: nowrap; margin-left: 8px; color: var(--dim); }
+  .bar-val.inside { position: absolute; left: 10px; color: #fff; }
+
+  .caveat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 3rem; }
+  .caveat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; }
+  .caveat .icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+  .caveat h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.4rem; }
+  .caveat p { font-size: 0.85rem; color: var(--dim); line-height: 1.5; }
+
+  .unit-table { width: 100%; border-collapse: collapse; margin-bottom: 3rem; }
+  .unit-table th { text-align: left; font-size: 0.75rem; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+  .unit-table td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+  .unit-table tr:last-child td { border-bottom: none; }
+  .unit-table .activity { font-weight: 500; }
+  .unit-table .water { font-variant-numeric: tabular-nums; }
+  .unit-table .context { color: var(--dim); font-size: 0.85rem; }
+
+  .context-box { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 6px; padding: 1.25rem 1.5rem; margin-bottom: 3rem; }
+  .context-box h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem; }
+  .context-box p { font-size: 0.9rem; color: var(--dim); line-height: 1.6; }
+  .context-box p + p { margin-top: 0.5rem; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 3rem; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; text-align: center; }
+  .stat-card .big { font-size: 2rem; font-weight: 700; margin-bottom: 0.25rem; }
+  .stat-card .label { font-size: 0.85rem; color: var(--dim); }
+  .stat-card .sub { font-size: 0.75rem; color: var(--dim); margin-top: 0.5rem; }
+
+  .comparison-section { margin-bottom: 3rem; }
+  .comparison-section h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.25rem; }
+  .comparison-section .note { color: var(--dim); font-size: 0.85rem; margin-bottom: 1.25rem; }
+
+  .pool-viz { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; align-items: flex-end; }
+  .pool-item { text-align: center; }
+  .pool-item .pools { font-size: 1.5rem; line-height: 1; }
+  .pool-item .pool-label { font-size: 0.7rem; color: var(--dim); margin-top: 0.25rem; }
+  .pool-item .pool-count { font-size: 0.85rem; font-weight: 600; margin-top: 0.15rem; }
+
+  .sources { border-top: 1px solid var(--border); padding-top: 1.5rem; }
+  .sources h2 { font-size: 1rem; font-weight: 600; margin-bottom: 0.75rem; }
+  .sources ul { list-style: none; padding: 0; }
+  .sources li { font-size: 0.8rem; color: var(--dim); margin-bottom: 0.35rem; padding-left: 1rem; text-indent: -1rem; }
+  .sources li::before { content: "→ "; color: var(--accent); }
+
+  .highlight { color: var(--accent); }
+  .warn-text { color: var(--warn); }
+  .scale-note { text-align: center; color: var(--dim); font-size: 0.8rem; margin-top: 0.5rem; font-style: italic; }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 1.5rem; }
+    .bar-label { width: 120px; font-size: 0.8rem; }
+    .stat-card .big { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <nav style="margin-bottom: 1.5rem; font-size: 0.9rem;">
+    <a href="index.html" style="color: var(--dim); text-decoration: none;">⚡ Energy</a>
+    <span style="color: var(--dim); margin: 0 0.5rem;">|</span>
+    <span style="color: var(--accent); font-weight: 600;">💧 Water</span>
+  </nav>
+
+  <h1>Who's Really Drinking It? 💧</h1>
+  <p class="subtitle">
+    Water consumption is the other big AI concern. Here's what's real, what's exaggerated,
+    and why the answer depends on where you're standing — literally.
+  </p>
+
+  <!-- THE HEADLINE STATS -->
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="big highlight">0.3 mL</div>
+      <div class="label">Per ChatGPT query</div>
+      <div class="sub">~30 mL full lifecycle<br>(OpenAI, June 2025)</div>
+    </div>
+    <div class="stat-card">
+      <div class="big" style="color: var(--warn);">16,000 L</div>
+      <div class="label">Per Bitcoin transaction</div>
+      <div class="sub">≈ one backyard swimming pool<br>(de Vries, Cell Reports 2023)</div>
+    </div>
+    <div class="stat-card">
+      <div class="big" style="color: var(--red);">1,800 gal</div>
+      <div class="label">Per pound of beef</div>
+      <div class="sub">~6,800 liters<br>(Water Footprint Network)</div>
+    </div>
+    <div class="stat-card">
+      <div class="big" style="color: var(--green);">2.6 mL</div>
+      <div class="label">Per credit card swipe</div>
+      <div class="sub">Greenpeace / de Vries comparison</div>
+    </div>
+  </div>
+
+  <!-- CORPORATE WATER USE -->
+  <div class="chart-section">
+    <h2>Big Tech Water Consumption (Annual)</h2>
+    <p class="chart-note">Reported in sustainability reports. Includes all operations, not just AI. Billions of gallons.</p>
+
+    <div class="bar-row">
+      <div class="bar-label">TSMC (2023) 🔲</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 100%; background: linear-gradient(90deg, #f59e0b, #d97706);"></div>
+        <span class="bar-val inside">~30 billion gal</span>
+      </div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Google (2024)</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 20.3%; background: linear-gradient(90deg, #60a5fa, #3b82f6);"></div>
+        <span class="bar-val">6.1 billion gal</span>
+      </div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Microsoft (2024)</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 5.7%; background: linear-gradient(90deg, #34d399, #059669);"></div>
+        <span class="bar-val">1.7 billion gal</span>
+      </div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Meta (est. 2024)</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 3.3%; background: linear-gradient(90deg, #a78bfa, #7c3aed);"></div>
+        <span class="bar-val">~1.0 billion gal</span>
+      </div>
+    </div>
+
+    <p class="scale-note">TSMC alone — the company that makes the chips inside the data centers — uses 5× more water than Google. The hardware is thirstier than the operations.</p>
+  </div>
+
+  <!-- THE ELEPHANT IN THE ROOM -->
+  <div class="chart-section">
+    <h2>Now Zoom Out</h2>
+    <p class="chart-note">Global water withdrawal by sector. Trillion gallons per year.</p>
+
+    <div class="bar-row">
+      <div class="bar-label">Agriculture 🌾</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 100%; background: linear-gradient(90deg, #f59e0b, #d97706);"></div>
+        <span class="bar-val inside">~770 trillion gal (70%)</span>
+      </div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Industry 🏭</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 26%; background: linear-gradient(90deg, #f97316, #ea580c);"></div>
+        <span class="bar-val">~200 trillion gal (19%)</span>
+      </div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Municipal 🏠</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 14.3%; background: linear-gradient(90deg, #60a5fa, #3b82f6);"></div>
+        <span class="bar-val">~110 trillion gal (11%)</span>
+      </div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">All Data Centers 🖥️</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 0.04%; background: linear-gradient(90deg, #22d3ee, #0891b2);"></div>
+        <span class="bar-val">~0.3T gal (0.03%) — too small to render</span>
+      </div>
+    </div>
+
+    <p class="scale-note">All data centers globally use roughly 0.03% of global water withdrawal. At this scale, the bar is literally invisible.</p>
+  </div>
+
+  <!-- CAVEATS -->
+  <div class="caveat-grid">
+    <div class="caveat">
+      <div class="icon">🔄</div>
+      <h3>Direct vs. Indirect Water</h3>
+      <p>Data center water stats usually count <em>direct cooling water</em> — the water evaporated on-site. But there's also <em>indirect water</em> used to generate the electricity (cooling power plants). Including indirect water roughly doubles the number. Most comparisons mix these up freely.</p>
+    </div>
+    <div class="caveat">
+      <div class="icon">🏜️</div>
+      <h3>Location Is Everything</h3>
+      <p>A gallon of water in rainy Oregon is not the same as a gallon in drought-stricken Arizona. Data centers in The Dalles, OR (Google) draw from the Columbia River. Those in Mesa, AZ compete with agriculture for aquifer water. Same gallons, wildly different impact.</p>
+    </div>
+    <div class="caveat">
+      <div class="icon">❄️</div>
+      <h3>Cooling Methods Vary 10×</h3>
+      <p>Evaporative cooling (traditional) uses 1–5 million gallons/day per facility. Air-cooled and liquid-cooled systems use near-zero water. OpenAI/Altman claims their newer facilities have moved away from evaporative cooling entirely. The "gallons per query" stat depends on which facility handled your request.</p>
+    </div>
+    <div class="caveat">
+      <div class="icon">📊</div>
+      <h3>The "Per Transaction" Trick</h3>
+      <p>Bitcoin's "16,000 liters per transaction" divides <em>total network water</em> by <em>number of transactions</em>. But miners don't mine individual transactions — they mine blocks. If Bitcoin did 10× more transactions per block, the per-tx number drops 10× with zero change in actual water use. It's a framing choice, not physics.</p>
+    </div>
+    <div class="caveat">
+      <div class="icon">🥩</div>
+      <h3>Green vs. Blue Water</h3>
+      <p>Agriculture's water footprint includes "green water" (rain that falls on pastures). A cow's 1,800 gal/lb is ~93% rainwater that would have fallen anyway. "Blue water" (irrigation from rivers/aquifers) is the scarce part. Most data center water is blue. This makes direct comparisons misleading in <em>both</em> directions.</p>
+    </div>
+    <div class="caveat">
+      <div class="icon">📉</div>
+      <h3>The 17 Gallons Claim</h3>
+      <p>A widely shared claim says each ChatGPT query uses "17 gallons of water." This conflated training-phase water with per-query use and has been widely criticized. OpenAI's own number: 0.000085 gallons (0.3 mL) direct, ~30 mL full lifecycle. But researchers at UC Riverside note that billions of queries add up, and the cumulative water draw can stress local municipal systems — even if the per-query number is small.</p>
+    </div>
+  </div>
+
+  <!-- PER-UNIT TABLE -->
+  <div class="comparison-section">
+    <h2>Water Per Unit of Activity</h2>
+    <p class="note">Direct water only unless noted. Indirect (electricity generation) would add ~50–100% to digital activities.</p>
+
+    <table class="unit-table">
+      <thead>
+        <tr>
+          <th>Activity</th>
+          <th>Water</th>
+          <th>Context</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="activity">ChatGPT query</td>
+          <td class="water">~0.3 mL direct</td>
+          <td class="context">~30 mL full lifecycle. About one tablespoon.</td>
+        </tr>
+        <tr>
+          <td class="activity">1 hr AI coding (Opus-tier)</td>
+          <td class="water">~15–50 mL direct</td>
+          <td class="context">~50 heavy prompts. Full lifecycle: ~0.5–1.5 L (a water bottle).</td>
+        </tr>
+        <tr>
+          <td class="activity">Google search</td>
+          <td class="water">~0.2 mL</td>
+          <td class="context">Negligible. ~50 searches = 1 teaspoon.</td>
+        </tr>
+        <tr>
+          <td class="activity">Credit card swipe</td>
+          <td class="water">~2.6 mL</td>
+          <td class="context">Mostly from the bank's data center.</td>
+        </tr>
+        <tr>
+          <td class="activity">1 hour Netflix (HD)</td>
+          <td class="water">~10–50 mL</td>
+          <td class="context">Server-side cooling. Doesn't include your shower while bingeing.</td>
+        </tr>
+        <tr>
+          <td class="activity">Bitcoin transaction</td>
+          <td class="water" style="color: var(--warn);">~16,000 L (4,200 gal)</td>
+          <td class="context">One swimming pool. Includes power plant cooling water.</td>
+        </tr>
+        <tr>
+          <td class="activity">Flush a toilet</td>
+          <td class="water">~6 L (1.6 gal)</td>
+          <td class="context">Low-flow. Older toilets: 13 L (3.5 gal).</td>
+        </tr>
+        <tr>
+          <td class="activity">10-minute shower</td>
+          <td class="water">~75 L (20 gal)</td>
+          <td class="context">Standard flow. Low-flow head: ~38 L.</td>
+        </tr>
+        <tr>
+          <td class="activity">Load of laundry</td>
+          <td class="water">~60–110 L (15–30 gal)</td>
+          <td class="context">HE front-loader vs. top-loader.</td>
+        </tr>
+        <tr>
+          <td class="activity">1 lb of beef (produced)</td>
+          <td class="water" style="color: var(--red);">~6,800 L (1,800 gal)</td>
+          <td class="context">93% is rain ("green water"). ~500 L is irrigation.</td>
+        </tr>
+        <tr>
+          <td class="activity">1 cotton t-shirt (produced)</td>
+          <td class="water">~2,700 L (713 gal)</td>
+          <td class="context">Mostly irrigation for cotton farming.</td>
+        </tr>
+        <tr>
+          <td class="activity">1 gallon of gasoline (refined)</td>
+          <td class="water">~5–13 L (1.3–3.5 gal)</td>
+          <td class="context">Refinery water for processing + cooling.</td>
+        </tr>
+        <tr>
+          <td class="activity">Manufacture 1 car</td>
+          <td class="water">~150,000 L (39,000 gal)</td>
+          <td class="context">Paint, cooling, parts manufacturing. Lifecycle.</td>
+        </tr>
+        <tr>
+          <td class="activity">Watering a lawn (1 hr)</td>
+          <td class="water">~4,500 L (1,200 gal)</td>
+          <td class="context">Standard sprinkler. In Arizona: 86% of water goes to agriculture + landscaping.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- CONTEXT BOX -->
+  <div class="context-box">
+    <h3>The Panic vs. The Math</h3>
+    <p>
+      An hour of heavy AI coding uses about <span class="highlight">a water bottle's worth</span> of water (full lifecycle).
+      A single Bitcoin transaction uses <span class="warn-text">a swimming pool</span>.
+      Your morning shower uses more water than a week of ChatGPT prompts.
+      Your lawn sprinkler in one hour uses more than <strong>a year</strong> of daily AI use.
+    </p>
+    <p>
+      The real water concern isn't per-query — it's <em>where</em> the data centers are built.
+      Google's Iowa facilities drawing 1.4 billion gallons from a state with abundant water is different from
+      a hypothetical data center in Phoenix. The fight over AI water is really a fight over <strong>local water rights and allocation</strong>,
+      not global water scarcity.
+    </p>
+  </div>
+
+  <!-- THE GLOBAL VIEW -->
+  <div class="context-box" style="border-left-color: var(--warn);">
+    <h3>The Global View</h3>
+    <p>
+      All data centers on Earth use roughly <span class="highlight">0.03%</span> of global water withdrawals.
+      Agriculture uses <strong>70%</strong>.
+      A single alfalfa farm in the Imperial Valley uses more water than all of Google's data centers combined.
+    </p>
+    <p>
+      But global percentages don't pay water bills.
+    </p>
+  </div>
+
+  <!-- THE LOCAL VIEW -->
+  <div class="context-box" style="border-left-color: var(--red);">
+    <h3>The Local View</h3>
+    <p>
+      A data center that uses 0.0001% of global water may still consume <strong>25% of a town's treated drinking water</strong> during a drought. For residents of The Dalles, Oregon — where Google's data centers drew from the municipal supply — global percentages provide little comfort when your aquifer is at record lows.
+    </p>
+    <p>
+      There's also a key distinction: when a farm irrigates, much of the water returns to the local watershed. When a data center uses <strong>evaporative cooling, that water is gone</strong> — vaporized into the atmosphere and removed from the local cycle entirely. The "withdrawal vs. consumption" gap makes direct comparisons with agriculture misleading in both directions.
+    </p>
+    <p>
+      And the transparency problem: Google, Microsoft, and Amazon have used trade secret protections to limit public disclosure of facility-level water use. The "best-available estimates" on this page exist partly because the companies won't share exact numbers.
+    </p>
+  </div>
+
+  <!-- TREND -->
+  <div class="context-box" style="border-left-color: var(--green);">
+    <h3>The Trend Line</h3>
+    <p>
+      Several major operators are moving to <strong>air-cooled and liquid-cooled</strong> designs that use near-zero water.
+      Google has pledged to replenish 120% of its freshwater consumption by 2030.
+      Microsoft is investing in waterless cooling for new facilities.
+      OpenAI claims its newer data centers have largely abandoned evaporative cooling.
+    </p>
+    <p>
+      Unlike energy (where demand growth outpaces efficiency), water use per unit of compute is likely to
+      <em>decrease</em> as the industry shifts cooling methods. The per-query water stat is already smaller than it was two years ago
+      and heading toward zero for new builds.
+    </p>
+  </div>
+
+  <!-- SOURCES -->
+  <div class="sources">
+    <h2>Sources & Notes</h2>
+    <ul>
+      <li>OpenAI (Sam Altman, June 2025): 0.000085 gallons (~0.3 mL) per ChatGPT query; newer facilities don't use evaporative cooling</li>
+      <li>Full lifecycle estimate (~30 mL): accounts for electricity generation water use (IOL.co.za, Feb 2026 analysis)</li>
+      <li>Bitcoin: 16,000 L per transaction — Alex de Vries, Cell Reports Sustainability (Nov 2023)</li>
+      <li>Google: 6.1 billion gallons total 2024 (India Today, Feb 2026; 1.4B for Iowa alone per CNET)</li>
+      <li>Microsoft: 6.4 million m³ (~1.69 billion gallons) — 34% increase YoY (Cloud Computing News, 2025)</li>
+      <li>Global water withdrawal: ~4 trillion m³/year; agriculture 70%, industry 19%, domestic 11% (UN FAO)</li>
+      <li>US data centers: 4.52 liters per kWh consumed (Lawrence Berkeley National Lab, 2024)</li>
+      <li>Beef: ~1,800 gallons per pound (Water Footprint Network); 93% green water (Mekonnen & Hoekstra)</li>
+      <li>Cotton: ~713 gallons per pound (Water Footprint Calculator)</li>
+      <li>Car manufacturing: ~39,000 gallons per vehicle (various lifecycle analyses)</li>
+      <li>EESI: medium data center uses ~110 million gallons/year; large ones up to 1.8 billion/year</li>
+      <li>TSMC: ~30 billion gallons water withdrawal (2023 CSR); semiconductor fabs use ~10M gallons/day per facility</li>
+      <li>Greenpeace/de Vries: credit card swipe ~2.6 mL water</li>
+    </ul>
+    <p style="color: var(--dim); font-size: 0.75rem; margin-top: 1rem;">
+      Compiled March 2026. Water accounting is even messier than energy — blue vs. green water, direct vs. indirect,
+      withdrawal vs. consumption. Treat all numbers as best-available estimates with significant methodology caveats.
+    </p>
+  </div>
+
+</div>
+
+</body>
+</html>
